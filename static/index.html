@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAN Device Hub &amp; Xiaomi Wireless Remote</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">📡</div>
+      <div>
+        <h1>LAN Device Hub</h1>
+        <p id="net-summary" class="muted">Netzwerk wird geladen...</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="hub">📡 Geräte &amp; Remote</button>
+      <button class="tab-btn" data-tab="share">📂 Web-Drop &amp; Clipboard</button>
+      <button class="tab-btn" data-tab="ssh">💻 SSH-Terminal</button>
+      <button class="tab-btn" data-tab="bridge">🛰️ Handy-Bridge</button>
+    </nav>
+    <div class="topbar-actions">
+      <button id="btn-scan" class="btn btn-primary">🔄 Scannen</button>
+      <button id="btn-adb-refresh" class="btn btn-secondary">📱 ADB</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: Netzwerk & Xiaomi Remote -->
+  <main id="tab-hub" class="layout tab-content active">
+    <section class="panel devices-panel">
+      <div class="panel-header">
+        <h2>Geräte im Netzwerk <span id="device-count" class="badge">0</span></h2>
+        <div class="filter-group">
+          <input id="search-input" type="text" placeholder="IP, Name, MAC, Hersteller..." />
+          <label class="checkbox-label">
+            <input id="only-online" type="checkbox" checked /> Nur Online
+          </label>
+        </div>
+      </div>
+
+      <div id="mdns-banner" class="banner hidden"></div>
+
+      <div id="devices-list" class="devices-grid">
+        <div class="empty-state">Klicke auf „Scannen“, um alle Geräte zu finden.</div>
+      </div>
+    </section>
+
+    <section class="panel remote-panel">
+      <div class="panel-header">
+        <h2>Smartphone-Fernsteuerung (WLAN)</h2>
+        <div id="adb-status-pill" class="pill pill-warn">Prüfe ADB...</div>
+      </div>
+
+      <div id="adb-missing-box" class="alert alert-danger hidden">
+        <strong>ADB ist noch nicht installiert.</strong>
+        <code>sudo apt update &amp;&amp; sudo apt install -y adb</code>
+      </div>
+
+      <div class="connect-cards">
+        <details class="card-box" id="pair-details">
+          <summary>🔗 Neues Xiaomi koppeln (Kabelloses Debugging Pairing)</summary>
+          <p class="small muted">
+            Auf dem Xiaomi: <em>Einstellungen → Entwickleroptionen → Kabelloses Debugging → Gerät mit Pairing-Code koppeln</em>
+          </p>
+          <div class="form-row">
+            <input id="pair-host" type="text" placeholder="IP (z.B. 10.248.248.xx)" />
+            <input id="pair-port" type="number" placeholder="Pairing-Port" />
+            <input id="pair-code" type="text" placeholder="6-stelliger Code" />
+            <button id="btn-pair" class="btn btn-primary">Koppeln</button>
+          </div>
+        </details>
+
+        <div class="card-box">
+          <div class="form-row">
+            <input id="connect-host" type="text" placeholder="Smartphone IP" />
+            <input id="connect-port" type="number" value="5555" placeholder="Port" />
+            <button id="btn-connect" class="btn btn-primary">Verbinden</button>
+          </div>
+          <div class="device-select-row">
+            <select id="adb-device-select">
+              <option value="">Kein Smartphone verbunden</option>
+            </select>
+            <button id="btn-reconnect" class="btn btn-secondary btn-sm" title="Per mDNS neu verbinden">🔄 Reconnect</button>
+            <button id="btn-disconnect" class="btn btn-secondary btn-sm">Trennen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="emulator-workspace">
+        <div class="phone-column">
+          <div class="phone-frame">
+            <div class="phone-notch"></div>
+            <div id="phone-screen-wrap" class="phone-screen-wrap">
+              <img id="phone-screen" alt="Smartphone Bildschirm" draggable="false" />
+              <div id="phone-placeholder" class="phone-placeholder">
+                <span>📱</span>
+                <p>Verbinde dein Xiaomi per WLAN, um den Live-Bildschirm zu sehen.</p>
+              </div>
+              <div id="standby-overlay" class="standby-overlay hidden">
+                <div class="standby-badge">🌙 Standby (Bildschirm aus)</div>
+                <button id="btn-wake-overlay" class="btn btn-primary">⚡ Aufwecken</button>
+                <button id="btn-wake-swipe" class="btn btn-secondary">🔓 Aufwecken &amp; Hochwischen</button>
+              </div>
+            </div>
+            <div class="phone-nav-bar">
+              <button class="nav-btn" data-key="4" title="Zurück">◀</button>
+              <button class="nav-btn" data-key="3" title="Home">●</button>
+              <button class="nav-btn" data-key="187" title="App-Übersicht">■</button>
+            </div>
+          </div>
+
+          <div class="stream-controls">
+            <button id="btn-stream-toggle" class="btn btn-primary btn-sm">▶ Live-Stream starten</button>
+            <button id="btn-snapshot" class="btn btn-secondary btn-sm">📸 Einzelbild</button>
+            <select id="stream-fps" title="Bildrate">
+              <option value="1">1 FPS</option>
+              <option value="2" selected>2 FPS</option>
+              <option value="4">4 FPS</option>
+            </select>
+          </div>
+          <div class="stream-controls">
+            <button id="btn-scrcpy-start" class="btn btn-secondary btn-sm">🎬 60-FPS scrcpy</button>
+            <button id="btn-scrcpy-stop" class="btn btn-secondary btn-sm">⏹ scrcpy</button>
+          </div>
+        </div>
+
+        <div class="controls-column">
+          <div id="phone-meta" class="meta-box muted">Kein Gerät ausgewählt</div>
+
+          <div class="control-group">
+            <h3>Standby &amp; Tasten</h3>
+            <div class="btn-grid">
+              <button class="btn btn-secondary key-btn" data-key="224">⚡ Aufwecken</button>
+              <button class="btn btn-secondary key-btn" data-key="26">⏻ Power / Standby</button>
+              <button class="btn btn-secondary key-btn" data-key="24">🔊 Lauter</button>
+              <button class="btn btn-secondary key-btn" data-key="25">🔉 Leiser</button>
+              <button class="btn btn-secondary key-btn" data-key="3">🏠 Home</button>
+              <button class="btn btn-secondary key-btn" data-key="4">↩ Zurück</button>
+            </div>
+            <button id="btn-unlock-swipe" class="btn btn-secondary full-width" style="margin-top: 8px;">
+              👆 Entsperr-Wisch (von unten nach oben)
+            </button>
+            <div class="form-row" style="margin-top: 8px;">
+              <input id="unlock-pin" type="password" placeholder="Optional: Sperrbildschirm-PIN" />
+              <button id="btn-unlock-pin" class="btn btn-primary">🔓 Aufwecken &amp; Entsperren</button>
+            </div>
+            <label class="checkbox-label" style="margin-top: 8px;">
+              <input id="auto-wake" type="checkbox" checked /> ⚡ Bei jedem Klick/Swipe automatisch aufwecken
+            </label>
+          </div>
+
+          <div class="control-group">
+            <h3>Text / PIN eingeben</h3>
+            <div class="form-row">
+              <input id="remote-text" type="text" placeholder="Text oder PIN senden..." />
+              <button id="btn-send-text" class="btn btn-primary">Senden</button>
+              <button class="btn btn-secondary key-btn" data-key="66" title="Enter">↵</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="row-between">
+              <h3>🤖 Agenten: UI-Baum &amp; Klick per Text</h3>
+              <button id="btn-ui-tree" class="btn btn-secondary btn-sm">UI auslesen</button>
+            </div>
+            <div class="form-row">
+              <input id="tap-element-query" type="text" placeholder="Button/Text anklicken (z.B. Einstellungen)..." />
+              <button id="btn-tap-element" class="btn btn-primary">Klicken</button>
+            </div>
+            <div id="ui-tree-list" class="apps-list">
+              <span class="muted small">Klicke „UI auslesen“, um alle sichtbaren Elemente als JSON/Liste zu sehen.</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="row-between">
+              <h3>Apps starten</h3>
+              <button id="btn-load-apps" class="btn btn-secondary btn-sm">Laden</button>
+            </div>
+            <input id="app-filter" type="text" placeholder="App-Paket suchen (z.B. whatsapp, camera)..." />
+            <div id="apps-list" class="apps-list">
+              <span class="muted small">Klicke „Laden“, um installierte Apps anzuzeigen.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 2: Web-Drop & Shared Clipboard -->
+  <main id="tab-share" class="layout-single tab-content hidden">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>📂 Web-Drop &amp; Shared Clipboard (für alle Geräte im WLAN)</h2>
+        <span id="share-url-badge" class="badge">...</span>
+      </div>
+      <div class="share-grid">
+        <div class="card-box qr-box">
+          <h3>📱 Auf Smartphone / Tablet öffnen</h3>
+          <img id="share-qr-img" alt="QR-Code für Web-Drop" />
+          <p id="share-qr-url" class="small muted"></p>
+        </div>
+
+        <div class="card-box">
+          <h3>📋 Live-Zwischenablage (Auto-Sync zwischen allen Geräten)</h3>
+          <textarea id="clipboard-text" rows="6" placeholder="Text, Links oder Code hier einfügen – wird sofort an alle verbundenen Geräte übertragen..."></textarea>
+          <div class="form-row">
+            <button id="btn-clipboard-send" class="btn btn-primary">📤 Synchronisieren</button>
+            <button id="btn-clipboard-copy" class="btn btn-secondary">📋 Kopieren</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="row-between">
+          <h3>📁 Dateien austauschen (PC ↔ Handy ↔ Laptop)</h3>
+          <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+            ⬆ Datei hochladen
+            <input id="file-upload-input" type="file" multiple hidden />
+          </label>
+        </div>
+        <div id="dropzone" class="dropzone">Dateien hierher ziehen oder oben auf „Datei hochladen“ klicken</div>
+        <div id="shared-files-list" class="apps-list" style="max-height: 280px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 3: SSH Web-Terminal -->
+  <main id="tab-ssh" class="layout-single tab-content hidden">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>💻 SSH Web-Terminal (Laptops &amp; Server im LAN)</h2>
+        <span id="ssh-status" class="pill pill-warn">Getrennt</span>
+      </div>
+      <div class="card-box">
+        <div class="form-row">
+          <input id="ssh-host" type="text" placeholder="Host / IP (z.B. 10.248.248.xx)" />
+          <input id="ssh-port" type="number" value="22" placeholder="Port" style="max-width: 90px;" />
+          <input id="ssh-user" type="text" placeholder="Benutzername" />
+          <input id="ssh-pass" type="password" placeholder="Passwort (oder leer für Key)" />
+          <button id="btn-ssh-connect" class="btn btn-primary">Verbinden</button>
+          <button id="btn-ssh-disconnect" class="btn btn-secondary">Trennen</button>
+        </div>
+      </div>
+      <pre id="ssh-terminal" class="ssh-terminal" tabindex="0">Bereit. Oben IP, Benutzername und Passwort eingeben und auf „Verbinden“ klicken.
+(Tipp: Im Tab „Geräte“ bei einem Gerät mit Port 22 einfach auf „💻 SSH“ klicken.)</pre>
+      <div class="form-row">
+        <input id="ssh-cmd-input" type="text" placeholder="Befehl eintippen + Enter (oder direkt ins Terminal tippen)..." />
+        <button id="btn-ssh-send" class="btn btn-primary">Senden</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 4: Termux / Handy-Bridge -->
+  <main id="tab-bridge" class="layout-single tab-content hidden">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>🛰️ Handy-Bridge (Termux / Sensoren / GPS / Boot-Autostart)</h2>
+        <button id="btn-bridge-refresh" class="btn btn-secondary btn-sm">🔄 Aktualisieren</button>
+      </div>
+      <div class="share-grid">
+        <div class="card-box">
+          <h3>Empfangene Geräte-Daten</h3>
+          <div id="bridge-devices-list" class="apps-list" style="max-height: 320px;">
+            <span class="muted small">Noch keine Daten vom Smartphone empfangen.</span>
+          </div>
+        </div>
+        <div class="card-box">
+          <h3>Einrichtung auf dem Poco (Termux + Termux:API)</h3>
+          <p class="small muted">
+            Liefert GPS-Standort, Akku &amp; WLAN auch ohne ADB-Debugging – und überlebt Handy-Neustarts.
+            In <strong>Termux</strong> auf dem Poco ausführen:
+          </p>
+          <pre id="bridge-snippet" class="code-block">Lade Hub-URL...</pre>
+          <button id="btn-copy-bridge" class="btn btn-primary btn-sm">📋 Termux-Befehl kopieren</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
