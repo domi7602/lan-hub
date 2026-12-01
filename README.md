@@ -6,27 +6,11 @@ Gebaut mit **FastAPI** und einer schlanken HTML/CSS/JS-Oberfläche. Läuft auf d
 
 ## Funktionen
 
-- **Netzwerk-Scanner**: findet Geräte im lokalen Netz (ARP, Ping-Sweep, Port-Checks, mDNS) und erkennt Hersteller anhand der MAC-Adresse
-- **Wake-on-LAN**: weckt Rechner und Geräte per Magic Packet
-- **Geräteverwaltung**: eigene Namen und Typen für gefundene Geräte speichern
-- **Android-Fernsteuerung über ADB (WLAN)**:
-  - Pairing und Verbindung ohne Kabel
-  - Live-Bildschirm über Screenshots oder `scrcpy`
-  - Tippen, Wischen, Tasten, Texteingabe und Entsperren
-  - UI-Baum lesen, Elemente per Text antippen, Makros ausführen
-  - installierte Pakete auflisten und Apps starten
-- **Dateiaustausch**: Dateien hochladen, herunterladen und löschen, geteilte Zwischenablage, QR-Code für den Schnellzugriff vom Handy
+- **Netzwerk-Scanner**: findet Geräte per ARP, Ping-Sweep, Port-Checks und mDNS; erkennt Hersteller anhand der MAC-Adresse
+- **Wake-on-LAN**: weckt Rechner per Magic Packet
+- **Android-Fernsteuerung über ADB (WLAN)**: Pairing, Screenshots oder `scrcpy`, Tippen, Wischen, Texteingabe, Entsperren, UI-Baum und Makros
+- **Dateiaustausch**: Dateien hochladen, herunterladen und löschen, geteilte Zwischenablage und QR-Code für den Schnellzugriff
 - **SSH-Terminal im Browser**: WebSocket-basierte Shell zu einem Host im Netz
-
-## Voraussetzungen
-
-- Linux mit Python 3.11 oder neuer
-- Für die Android-Fernsteuerung: `adb` (Android Platform Tools)
-- Optional für den Live-Bildschirm: `scrcpy`
-
-```bash
-sudo apt install android-tools-adb scrcpy
-```
 
 ## Starten
 
@@ -38,7 +22,13 @@ python3 -m venv .venv
 
 Danach im Browser öffnen: <http://localhost:8765>
 
-Der Server lauscht auf `0.0.0.0`, damit auch andere Geräte im LAN zugreifen können. Der Port lässt sich in `start.sh` ändern.
+Der Server lauscht auf `0.0.0.0`, damit auch andere Geräte im LAN zugreifen können.
+
+## Voraussetzungen
+
+- Linux mit Python 3.11 oder neuer
+- Für die Android-Fernsteuerung: `adb` (`sudo apt install android-tools-adb`)
+- Optional für den Live-Bildschirm: `scrcpy` (`sudo apt install scrcpy`)
 
 ## Projektstruktur
 
@@ -49,12 +39,6 @@ Der Server lauscht auf `0.0.0.0`, damit auch andere Geräte im LAN zugreifen kö
 | `adb_controller.py` | ADB- und scrcpy-Steuerung |
 | `share_and_ssh.py` | Dateiaustausch, Zwischenablage, SSH-Bridge |
 | `static/` | Weboberfläche (HTML, CSS, JavaScript) |
-
-## Hinweise
-
-- Der erste Netzwerk-Scan kann einige Sekunden dauern, weil alle Adressen im Subnetz angepingt werden.
-- ADB-Pairing erfordert die Entwickleroptionen und „Drahtloses Debugging“ auf dem Android-Gerät.
-- Geteilte Dateien und Gerätenamen bleiben lokal und werden nicht nach außen gesendet.
 
 ## Lizenz
 
