@@ -12,9 +12,20 @@ Gebaut mit **FastAPI** und einer schlanken HTML/CSS/JS-Oberfläche. Läuft auf d
 - **Dateiaustausch**: Dateien hochladen, herunterladen und löschen, geteilte Zwischenablage und QR-Code für den Schnellzugriff
 - **SSH-Terminal im Browser**: WebSocket-basierte Shell zu einem Host im Netz
 
+## Sicherheit – vor dem Start lesen
+
+**LAN Hub ist ein Werkzeug für vertrauenswürdige lokale Netze, kein öffentlich erreichbarer Server.** Der aktuelle Server besitzt keine integrierte Anmeldung für seine REST- und WebSocket-Endpunkte. Wer die Oberfläche erreicht, kann unter Umständen auf freigegebene Dateien, die Zwischenablage und verbundene ADB-Geräte zugreifen oder SSH-Verbindungen anstoßen.
+
+- Nicht ins Internet weiterleiten, nicht in einem Gast- oder öffentlichen WLAN betreiben.
+- Zugriff per Firewall auf vertrauenswürdige Geräte begrenzen.
+- Nur eigene oder ausdrücklich autorisierte Geräte scannen, koppeln und steuern.
+- Für ausschließliche Nutzung am eigenen Rechner den unten beschriebenen Loopback-Start verwenden.
+
 ## Starten
 
 ```bash
+git clone https://github.com/domi7602/lan-hub.git
+cd lan-hub
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ./start.sh
@@ -23,6 +34,19 @@ python3 -m venv .venv
 Danach im Browser öffnen: <http://localhost:8765>
 
 Der Server lauscht auf `0.0.0.0`, damit auch andere Geräte im LAN zugreifen können.
+
+Für ausschließlich lokalen Zugriff:
+
+```bash
+.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8765
+```
+
+## Erste Schritte
+
+1. Öffne das Dashboard und starte einen Scan im eigenen Netz.
+2. Für Android aktiviere bei Bedarf Wireless Debugging und verwende den auf dem Gerät angezeigten Pairing-Port und Code; der Verbindungsport kann davon abweichen.
+3. Prüfe die Verbindung, bevor du Steueraktionen ausführst.
+4. Teile nur Dateien, die alle berechtigten Teilnehmer des Netzes sehen dürfen. Beende den Server und trenne ADB-Verbindungen nach Gebrauch.
 
 ## Voraussetzungen
 
@@ -39,6 +63,12 @@ Der Server lauscht auf `0.0.0.0`, damit auch andere Geräte im LAN zugreifen kö
 | `adb_controller.py` | ADB- und scrcpy-Steuerung |
 | `share_and_ssh.py` | Dateiaustausch, Zwischenablage, SSH-Bridge |
 | `static/` | Weboberfläche (HTML, CSS, JavaScript) |
+
+## Schnittstellen und Fehlerbehebung
+
+Die FastAPI-Schnittstellen sind bei laufendem Server unter [localhost:8765/docs](http://localhost:8765/docs) einsehbar. WebSocket-Verbindungen für SSH, Bildschirm und Dateiaustausch sind in [server.py](server.py) definiert.
+
+Wenn der Server nicht startet, prüfe die virtuelle Umgebung und ob Port 8765 bereits belegt ist. Bei ADB-Problemen Pairing- und Verbindungsport, WLAN-Verbindung sowie Gerätefreigaben prüfen. Bei Netzwerk-Scans können Firewall, Client-Isolation und fehlende Rechte die Ergebnisse einschränken.
 
 ## Lizenz
 
