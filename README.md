@@ -64,6 +64,8 @@ Für ausschließlich lokalen Zugriff:
 | `share_and_ssh.py` | Dateiaustausch, Zwischenablage, SSH-Bridge |
 | `static/` | Weboberfläche (HTML, CSS, JavaScript) |
 
+Weitere Details: [Sicherer Betrieb](docs/security.md).
+
 ## Schnittstellen und Fehlerbehebung
 
 Die FastAPI-Schnittstellen sind bei laufendem Server unter [localhost:8765/docs](http://localhost:8765/docs) einsehbar. WebSocket-Verbindungen für SSH, Bildschirm und Dateiaustausch sind in [server.py](server.py) definiert.
