@@ -18,7 +18,7 @@ def is_scrcpy_installed() -> bool:
 
 async def _run_adb(args: list[str], timeout: float = 8.0, binary: bool = False) -> tuple[int, bytes | str, str]:
     if not is_adb_installed():
-        return 127, b"" if binary else "", "adb ist nicht installiert (sudo apt install -y adb)."
+        return 127, b"" if binary else "", "adb ist nicht installiert (sudo pacman -S android-tools)."
     proc = await asyncio.create_subprocess_exec(
         "adb", *args,
         stdout=asyncio.subprocess.PIPE,
@@ -391,7 +391,7 @@ async def run_macro(serial: str, steps: list[dict[str, Any]]) -> dict[str, Any]:
 
 async def start_scrcpy(serial: str, no_audio: bool = False) -> dict[str, Any]:
     if not is_scrcpy_installed():
-        return {"ok": False, "error": "scrcpy ist nicht installiert (sudo apt install -y scrcpy)."}
+        return {"ok": False, "error": "scrcpy ist nicht installiert (sudo pacman -S scrcpy)."}
     existing = _scrcpy_procs.get(serial)
     if existing and existing.returncode is None:
         return {"ok": True, "message": "scrcpy läuft bereits für dieses Gerät.", "pid": existing.pid}
@@ -399,7 +399,9 @@ async def start_scrcpy(serial: str, no_audio: bool = False) -> dict[str, Any]:
     args = ["scrcpy", "-s", serial, "--window-title", f"Xiaomi Remote ({serial})"]
 
     env = os.environ.copy()
-    env.setdefault("DISPLAY", ":0")
+    # Unter Wayland kein X11-DISPLAY erzwingen; nur als Fallback ohne Session-Variablen setzen
+    if not env.get("WAYLAND_DISPLAY") and not env.get("DISPLAY"):
+        env["DISPLAY"] = ":0"
     proc = await asyncio.create_subprocess_exec(
         *args,
         stdout=asyncio.subprocess.DEVNULL,

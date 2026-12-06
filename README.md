@@ -51,8 +51,10 @@ Für ausschließlich lokalen Zugriff:
 ## Voraussetzungen
 
 - Linux mit Python 3.11 oder neuer
-- Für die Android-Fernsteuerung: `adb` (`sudo apt install android-tools-adb`)
-- Optional für den Live-Bildschirm: `scrcpy` (`sudo apt install scrcpy`)
+- Für die Android-Fernsteuerung: `adb` (`sudo pacman -S android-tools`)
+- Optional für den Live-Bildschirm: `scrcpy` (`sudo pacman -S scrcpy`)
+- Optional für mDNS-Erkennung: `avahi` (`sudo pacman -S avahi`, danach `sudo systemctl enable --now avahi-daemon`)
+- Optional für USB-ADB: `android-udev` (`sudo pacman -S android-udev`)
 
 ## Projektstruktur
 
